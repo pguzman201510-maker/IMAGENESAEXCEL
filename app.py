@@ -43,10 +43,13 @@ def preprocess_image(image):
     return threshold_image
 
 @st.cache_data
-def extract_numbers_from_image(image):
+def extract_numbers_from_image(image_bytes):
     """
     Extract numbers using Tesseract and filter results.
     """
+    # Load image from bytes
+    image = Image.open(io.BytesIO(image_bytes))
+
     # Preprocess
     processed_image = preprocess_image(image)
 
@@ -96,11 +99,12 @@ if uploaded_files:
         # Update progress
         progress_bar.progress((i + 1) / len(uploaded_files))
 
-        # Load image
-        image = Image.open(uploaded_file)
+        # Load image (we need bytes for caching and Image object for display)
+        bytes_data = uploaded_file.getvalue()
+        image = Image.open(io.BytesIO(bytes_data))
 
-        # Extract
-        numbers = extract_numbers_from_image(image)
+        # Extract (pass bytes to ensure caching works)
+        numbers = extract_numbers_from_image(bytes_data)
         all_numbers.extend(numbers)
 
         # Show small preview of image and extracted count
@@ -108,6 +112,7 @@ if uploaded_files:
             col1, col2 = st.columns([1, 2])
             with col1:
                 st.image(image, caption="Original", use_column_width=True)
+                # We need to re-process here for display since we didn't return the processed image
                 st.image(preprocess_image(image), caption="Procesada (OCR)", use_column_width=True)
             with col2:
                 st.write(numbers)
